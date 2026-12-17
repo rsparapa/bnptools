@@ -261,11 +261,8 @@ nft2 = function(## data
 
     ## tau
     if(is.na(tau)) {
-        ##if(is.na(sigmaf)) {
-            tau=(max(y)-min(y))/(2*k*sqrt(ntree[1]))
-        ## } else {
-        ##     tau = sigmaf/sqrt(ntree[1])
-        ## }
+        tau=(6*aft$scale)/(2*k*sqrt(ntree[1]))
+        ## tau=(max(y)-min(y))/(2*k*sqrt(ntree[1]))
     }
 
 ##    if(drawDPM==1) {

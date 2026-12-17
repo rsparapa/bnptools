@@ -1,5 +1,5 @@
 
-Changes and New Features in 2.4 (2026-10-28):
+Changes and New Features in 2.4 (2026-12-17):
 	* AFT fits from NFT with a single column constant xstrain/xstest
 	and rm.const=FALSE by requiring xicuts to now return the constant
 	AFT models have variance tree roots only: no branches
@@ -7,7 +7,9 @@ Changes and New Features in 2.4 (2026-10-28):
         * adding polyserial() and polychor() from John Fox (polycor package)
 	requiring an additional dependency: the mvtnorm R package
 
-	* total.lambda: set to variance for log-time (as opposed to time)
+	* changing default to dist='lognormal' 
+	
+	* changing default of tau to 6*aft$scale/(2*k*sqrt(ntree))
 
 	* adding rtnorm/C++ test function also named rtnorm/R 
 
