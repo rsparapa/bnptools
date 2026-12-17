@@ -241,7 +241,7 @@ nft2 = function(## data
     nc=numcut
 
     df = data.frame(times, delta)
-    aft = survreg(Surv(time=times, event=delta)~1,
+    aft = survreg(Surv(time=times, event=delta)~1, dist = "lognormal",
                   data=subset(df, delta<2), dist=dist)
 
     if(is.na(fmu)) {
@@ -257,9 +257,7 @@ nft2 = function(## data
         y=times-fmu
     }
 
-    ## workaround: only the log scale is relevant
-    if(is.na(total.lambda)) total.lambda = 2*log(aft$scale)
-    ##if(is.na(total.lambda)) total.lambda = (aft$scale^2)
+    if(is.na(total.lambda)) total.lambda = (aft$scale^2)
 
     ## tau
     if(is.na(tau)) {
@@ -382,11 +380,12 @@ if(K>0) {
         res$s.varcount.mean=apply(res$s.varcount, 2, mean)
         ##res$s.varprob=res$s.varcount.mean/sum(res$s.varcount.mean)
         res$s.varprob=sum(res$s.varcount.mean)
-        if(res$s.varprob>0) {
             res$s.varprob=res$s.varcount.mean/res$s.varprob
-        } else { ## e.g., AFT models have tree roots only: no branches
-            res$s.varprob=res$s.varcount.mean
-        }
+##        if(res$s.varprob>0) {
+##            res$s.varprob=res$s.varcount.mean/res$s.varprob
+##        } else { ## e.g., AFT models have tree roots only: no branches
+##            res$s.varprob=res$s.varcount.mean
+##        }
     }
 
     if(TSVS) return(res)
