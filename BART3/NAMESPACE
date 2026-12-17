@@ -41,6 +41,7 @@ export(SHNN2) ## SHAP2 via NN
 export(CDimpute, HDimpute)
 export(Cindex)
 export(oldRhat, splitRhat, maxRhat)
+export(matrix.equals)
 importFrom(Rcpp, evalCpp)
 importFrom(nlme, lme)
 importFrom(nnet, class.ind)
