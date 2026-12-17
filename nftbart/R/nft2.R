@@ -42,7 +42,7 @@ nft2 = function(## data
                xifcuts=NULL, xiscuts=NULL,
                power=c(2, 2), base=c(0.95, 0.95),
                ## f function
-               fmu=NA, k=5, tau=NA, dist='weibull', 
+               fmu=NA, k=5, tau=NA, dist='lognormal', 
                ## s function
                total.lambda=NA, total.nu=10, mask=NULL,
                ## survival analysis 
@@ -241,7 +241,7 @@ nft2 = function(## data
     nc=numcut
 
     df = data.frame(times, delta)
-    aft = survreg(Surv(time=times, event=delta)~1, dist = "lognormal",
+    aft = survreg(Surv(time=times, event=delta)~1,
                   data=subset(df, delta<2), dist=dist)
 
     if(is.na(fmu)) {
