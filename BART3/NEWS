@@ -16,6 +16,8 @@ Main differences between BART (stable) and BART3 (development)
 	
 Changes and New Features in 5.8 (2026-11-14):
 	* abart bug-fix: variance draw based on augmented times
+
+	* new: caftbart() for coupled AFT BART
 	
 Changes and New Features in 5.7 (2026-06-11):
 	* mc.surv.bart bug-fix: propagate rm.const into surv.pre.bart
