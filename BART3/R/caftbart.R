@@ -133,8 +133,14 @@ caftbart=function(
     if(E.rho==0) E.rho=sum(1/E.grp)
     if(length(Drm.const)==0) Drm.const <- 1:Dp
     if(length(Erm.const)==0) Erm.const <- 1:Ep
-    ## if(length(varprob)==0) varprob=rep(1, p)
-    ## varprob=varprob/sum(varprob)
+
+    if(sparse) {
+        D.varprob <- (1/D.grp)/sum(1/D.grp)
+        E.varprob <- (1/E.grp)/sum(1/E.grp)
+    } else {
+        D.varprob <- rep(1, Dp)/Dp
+        E.varprob <- rep(1, Ep)/Ep
+    }
 
     ## check = length(impute.mult)
     ## if(check==1)
@@ -236,80 +242,84 @@ for(i in 1:2) {
     ptm <- proc.time()
 
     ## for debugging
-    return(list(
-                times = times,  # n X 2 training times (D, E)
-                delta = delta,  # n X 2 training event indicator 
-                D.train = D.train, # training covariates for D: n X Dp
-                E.train = E.train, # training covariates for E: n X Ep
-                D.test = D.test,   # testing covariates for D: np X Dp
-                E.test = E.test,   # testing covariates for E: np X Ep
-                D.numcut = D.numcut,
-                E.numcut = E.numcut,
-                D.xinfo = D.xinfo,
-                E.xinfo = E.xinfo,
-                D.grp = D.grp, 
-                E.grp = E.grp,
-                rho = c(D.rho, E.rho),
-                sparse = sparse*1,
-                theta = theta,
-                omega = omega,
-                a = a,
-                b = b,
-                augment = augment*1,
-                ntree = ntree,
-                nd = ndpost*keepevery,
-                nskip = nskip,
-                keepevery = keepevery,
-                printevery = printevery,
-                verbose = verbose,
-                power = power,
-                base = base,
-                ## fmu = fmu,
-                tau = tau,
-                lambda = lambda,
-                nu = nu
-                ##impute.mult,
-                ##impute.miss,
-                ##impute.prob
-                ))
+    ## return(list(
+    ##             times = times,  # n X 2 training times (D, E)
+    ##             delta = delta,  # n X 2 training event indicator 
+    ##             D.train = D.train, # training covariates for D: n X Dp
+    ##             E.train = E.train, # training covariates for E: n X Ep
+    ##             D.test = D.test,   # testing covariates for D: np X Dp
+    ##             E.test = E.test,   # testing covariates for E: np X Ep
+    ##             D.numcut = as.integer(D.numcut),
+    ##             E.numcut = as.integer(E.numcut),
+    ##             D.xinfo = D.xinfo,
+    ##             E.xinfo = E.xinfo,
+    ##             D.varprob=as.double(D.varprob), 
+    ##             E.varprob=as.double(E.varprob),
+    ##             D.grp = as.integer(D.grp), 
+    ##             E.grp = as.integer(E.grp),
+    ##             rho = as.double(c(D.rho, E.rho)),
+    ##             sparse = as.integer(sparse),
+    ##             theta = as.double(theta),
+    ##             omega = as.double(omega),
+    ##             a = as.double(a),
+    ##             b = as.double(b),
+    ##             augment = as.integer(augment),
+    ##             ntree = as.integer(ntree),
+    ##             nd = as.integer(ndpost*keepevery),
+    ##             nskip = as.integer(nskip),
+    ##             keepevery = as.integer(keepevery),
+    ##             printevery = as.integer(printevery),
+    ##             verbose = as.integer(verbose),
+    ##             power = as.double(power),
+    ##             base = as.double(base),
+    ##             ## fmu = fmu,
+    ##             tau = as.double(tau),
+    ##             lambda = as.double(lambda),
+    ##             nu = as.double(nu)
+    ##             ##impute.mult,
+    ##             ##impute.miss,
+    ##             ##impute.prob
+    ##             ))
 
-    res = .Call("caftbart", ## 30 args
+    res = .Call("caftbart", ## 32 args
                 times,   # n X 2 times: (log D, log E)
                 delta,   # n X 2 integer event indicators 
                 D.train, # training covariates for D: Dp X n 
                 E.train, # training covariates for E: Ep X n
                 D.test,  # testing covariates for D: Dp X np
                 E.test,  # testing covariates for E: Ep X np
-                D.numcut,
-                E.numcut,
+                as.integer(D.numcut),
+                as.integer(E.numcut),
                 D.xinfo,  
                 E.xinfo,
-                D.grp, 
-                E.grp,
-                c(D.rho, E.rho),
-                sparse*1,
-                theta,
-                omega,
-                a,
-                b,
-                augment*1,
-                ntree,
-                ndpost*keepevery,
-                nskip,
-                keepevery,
-                printevery,
-                verbose,
-                power,
-                base,
-                ## fmu, ## we just add it on later
-                tau,
-                lambda,
-                nu
+                as.double(D.varprob), 
+                as.double(E.varprob),
+                as.integer(D.grp), 
+                as.integer(E.grp),
+                as.double(c(D.rho, E.rho)),
+                as.integer(sparse),
+                as.double(theta),
+                as.double(omega),
+                as.double(a),
+                as.double(b),
+                as.integer(augment),
+                as.integer(ntree),
+                as.integer(ndpost*keepevery),
+                as.integer(nskip),
+                as.integer(keepevery),
+                as.integer(printevery),
+                as.integer(verbose),
+                as.double(power),
+                as.double(base),
+                ## fmu, ## just add it on later
+                as.double(tau),
+                as.double(lambda),
+                as.double(nu)
                 ##impute.mult,
                 ##impute.miss,
                 ##impute.prob
                 )
-return(res)
+return(list(D = aft[[1]]$defaults, E = aft[[2]]$defaults, result = res))
 
     res$proc.time <- proc.time()-ptm
     dimnames(res$varcount)[[2]] = as.list(dimnames(x.train)[[1]])

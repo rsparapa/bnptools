@@ -27,8 +27,10 @@
 #endif
 
 #include "cEXPVALUE.h"
+#include "caftbart.h"
 #include "cabart.h"
 #include "cgbart.h"
+#include "csbart.h"
 //#include "czbart.h"
 //#include "chbart.h"
 #include "clbart.h"
