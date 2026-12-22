@@ -40,10 +40,8 @@ caftbart=function(
          mc.cores = 1L, ## mc.gbart only
          nice = 19L,    ## mc.gbart only
          seed = 99L,    ## mc.gbart only
-         ## meta = FALSE,  ## mc.gbart only
          TSVS=FALSE,    ## gbart only
          verbose = 1L
-         ## shards = 1L, weight=rep(NA, shards)
          )
 {
 
@@ -173,6 +171,7 @@ caftbart=function(
     ## }
 
 aft <- list()
+prior <- list()
 for(i in 1:2) {
     df = data.frame(times = times[ , i], delta = delta[ , i])
     aft[[i]] = survreg(Surv(time=times, event=delta)~1,
@@ -189,10 +188,8 @@ for(i in 1:2) {
     if(is.na(tau[i])) tau[i]=(6*aft[[i]]$scale)/(2*k*sqrt(ntree))
         ## tau=(max(y)-min(y))/(2*k*sqrt(ntree[1]))
 
-    aft[[i]]$defaults <- list(fmu = fmu[i], lambda = lambda[i], tau = tau[i])
+    prior[[i]] <- list(fmu = fmu[i], lambda = lambda[i], tau = tau[i])
 }
-
-##return(aft)
 
     ## k can now be re-used
 
@@ -239,8 +236,6 @@ for(i in 1:2) {
     ##         }
     ## }
 
-    ptm <- proc.time()
-
     ## for debugging
     ## return(list(
     ##             times = times,  # n X 2 training times (D, E)
@@ -281,6 +276,8 @@ for(i in 1:2) {
     ##             ##impute.prob
     ##             ))
 
+    ptm <- proc.time()
+
     res = .Call("caftbart", ## 32 args
                 times,   # n X 2 times: (log D, log E)
                 delta,   # n X 2 integer event indicators 
@@ -319,99 +316,65 @@ for(i in 1:2) {
                 ##impute.miss,
                 ##impute.prob
                 )
-return(list(D = aft[[1]]$defaults, E = aft[[2]]$defaults, result = res))
 
     res$proc.time <- proc.time()-ptm
-    dimnames(res$varcount)[[2]] = as.list(dimnames(x.train)[[1]])
-    res$varcount.mean <- apply(res$varcount, 2, mean)
-    dimnames(res$varprob)[[2]] = as.list(dimnames(x.train)[[1]])
-    res$varprob.mean <- apply(res$varprob, 2, mean)
+    dimnames(res$Dvimpcnt)[[2]] = as.list(dimnames(D.train)[[1]])
+    res$Dvimpcnt.mean <- apply(res$Dvimpcnt, 2, mean)
+    dimnames(res$Evimpcnt)[[2]] = as.list(dimnames(E.train)[[1]])
+    res$Evimpcnt.mean <- apply(res$Evimpcnt, 2, mean)
+    if(sparse) {
+        dimnames(res$Ddartprb)[[2]] = as.list(dimnames(D.train)[[1]])
+        res$Ddartprb.mean <- apply(res$Ddartprb, 2, mean)
+        dimnames(res$Edartprb)[[2]] = as.list(dimnames(E.train)[[1]])
+        res$Edartprb.mean <- apply(res$Edartprb, 2, mean)
+    }
+
 if(TSVS) return(res)
-##    res$hostname <- hostname
 
-    type1.sigest=(type=='wbart' && nskip>0)
-    if(type1.sigest && !is.na(sigest) && !is.na(lambda) && lambda==0)
-        type1.sigest=FALSE
-
-    Y=t(matrix(y.train, nrow=n, ncol=ndpost))
-
-    if(type=='wbart') {
-        res$yhat.train.mean <- apply(res$yhat.train, 2, mean)
-        res$yhat.train.lower <- apply(res$yhat.train, 2, quantile,
-                                      probs=min(probs))
-        res$yhat.train.upper <- apply(res$yhat.train, 2, quantile,
-                                      probs=max(probs))
-        res$sigest <- sigest
-        if(type1.sigest) {
-            res$sigma.=res$sigma[-(1:nskip)]
-            SD=matrix(res$sigma., nrow=ndpost, ncol=n)
-            ##CPO=1/apply(1/dnorm(Y, res$yhat.train, SD), 2, mean)
-            log.pdf=dnorm(Y, res$yhat.train, SD, TRUE)
-            res$sigma.mean=mean(SD[ , 1])
-        } else {
-            res$sigma.mean = sigest
-        }
-    }
-    else {
-        if(type=='pbart') res$prob.train = pnorm(res$yhat.train)
-        else if(type=='lbart') res$prob.train = plogis(res$yhat.train)
-
-        ##CPO=1/apply(1/dbinom(Y, 1, res$prob.train), 2, mean)
-        log.pdf=dbinom(Y, 1, res$prob.train, TRUE)
-
-        res$prob.train.mean <- apply(res$prob.train, 2, mean)
+    res$Dmu.train  <- res$Dmu.train+prior[[1]]$fmu
+    res$Dmu.train.mean  <- apply(res$Dmu.train, 2, mean)
+    res$Dmu.train.lower <- apply(res$Dmu.train, 2, quantile,
+                                 probs=min(probs))
+    res$Dmu.train.upper <- apply(res$Dmu.train, 2, quantile,
+                                 probs=max(probs))
+    res$Emu.train  <- res$Emu.train+prior[[2]]$fmu
+    res$Emu.train.mean  <- apply(res$Emu.train, 2, mean)
+    res$Emu.train.lower <- apply(res$Emu.train, 2, quantile,
+                                 probs=min(probs))
+    res$Emu.train.upper <- apply(res$Emu.train, 2, quantile,
+                                 probs=max(probs))
+    if(np>0) {
+        res$Dmu.test  <- res$Dmu.test+prior[[1]]$fmu
+        res$Dmu.test.mean  <- apply(res$Dmu.test, 2, mean)
+        res$Dmu.test.lower <- apply(res$Dmu.test, 2, quantile,
+                                    probs=min(probs))
+        res$Dmu.test.upper <- apply(res$Dmu.test, 2, quantile,
+                                    probs=max(probs))
+        res$Emu.test  <- res$Emu.test+prior[[2]]$fmu
+        res$Emu.test.mean  <- apply(res$Emu.test, 2, mean)
+        res$Emu.test.lower <- apply(res$Emu.test, 2, quantile,
+                                    probs=min(probs))
+        res$Emu.test.upper <- apply(res$Emu.test, 2, quantile,
+                                    probs=max(probs))
     }
 
-    if(type1.sigest | type!='wbart') {
-        min.log.pdf=t(matrix(apply(log.pdf, 2, min), nrow=n, ncol=ndpost))
-        log.CPO=log(ndpost)+min.log.pdf[1, ]-
-            log(apply(exp(min.log.pdf-log.pdf), 2, sum))
-        res$LPML=sum(log.CPO)
-        ##res$CPO=exp(log.CPO)
-        ##res$LPML=sum(log(CPO))
-    }
+    res$Dsd.mean <- mean(res$Dsd[-(1:nskip)]) 
+    res$Esd.mean <- mean(res$Esd[-(1:nskip)]) 
+        
+    names(res$Dtrees$cutpts) = dimnames(D.train)[[1]]
+    names(res$Etrees$cutpts) = dimnames(E.train)[[1]]
 
-    res$offset = offset
-    names(res$treedraws$cutpoints) = dimnames(x.train)[[1]]
-    res$x.train = t(x.train)
-
-    keeptestfits <- (np>0)
-    ##if(length(keeptestfits)==0) keeptestfits <- (np>0)
-
-    if(keeptestfits) {
-        res$x.test = t(x.test)
-        if(type=='wbart') {
-            res$yhat.test.mean <- apply(res$yhat.test, 2, mean)
-            res$yhat.test.lower <- apply(res$yhat.test, 2, quantile,
-                                         probs=min(probs))
-            res$yhat.test.upper <- apply(res$yhat.test, 2, quantile,
-                                         probs=max(probs))
-        }
-        else {
-            if(type=='pbart') res$prob.test = pnorm(res$yhat.test)
-            else if(type=='lbart') res$prob.test = plogis(res$yhat.test)
-
-            res$prob.test.mean <- apply(res$prob.test, 2, mean)
-            res$prob.test.lower <- apply(res$prob.test, 2, quantile,
-                                         probs=min(probs))
-            res$prob.test.upper <- apply(res$prob.test, 2, quantile,
-                                         probs=max(probs))
-        }
-    }
-
-    ## dimnames(res$varcount)[[2]] = as.list(dimnames(x.train)[[1]])
-    ## res$varcount.mean <- apply(res$varcount, 2, mean)
-    ## dimnames(res$varprob)[[2]] = as.list(dimnames(x.train)[[1]])
-    ## res$varprob.mean <- apply(res$varprob, 2, mean)
-    if(impute.flag) res$impute.miss = impute.miss
-    res$rm.const <- rm.const
     res$ndpost = ndpost
-##    res$trees = trees
-    res$grp = grp
-    res$rho = rho
     res$chains = mc.cores
-    ##if(treeinit) res$trees = trees
-    attr(res, 'class') <- type
+    res$Drm.const <- Drm.const
+    res$Erm.const <- Erm.const
+    res$D.grp = D.grp
+    res$E.grp = E.grp
+    res$D.rho = D.rho
+    res$E.rho = E.rho
+    ##res$aft <- aft
+    res$prior <- prior
+    attr(res, 'class') <- 'caftbart'
 
     return(res)
 }

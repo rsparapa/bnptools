@@ -79,7 +79,7 @@ RcppExport SEXP caftbart(
   Rcpp::IntegerVector Dgrp(_Dgrp), Egrp(_Egrp);
 
   const size_t nkeep = nd/thin, printevery = Rcpp::as<int>(_printevery);
-  Rcpp::IntegerMatrix Ddartcnt(nkeep, Dp), Edartcnt(nkeep, Ep);
+  Rcpp::IntegerMatrix Dvimpcnt(nkeep, Dp), Evimpcnt(nkeep, Ep);
   Rcpp::NumericMatrix Ddartprb(nkeep, Dp), Edartprb(nkeep, Ep),
     Dmutrain(nkeep, n), Dmutest(nkeep, np), 
     Emutrain(nkeep, n), Emutest(nkeep, np);
@@ -171,16 +171,18 @@ RcppExport SEXP caftbart(
   if(Exinfo.size()==0) Exi=Emu.getxinfo(); 
 
   // dart iterations
+/*
   std::vector<double> Dvarprb(Dp, 0.), Evarprb(Ep, 0.);
   std::vector<size_t> Dvarcnt(Dp, 0),  Evarcnt(Ep, 0);
   Dvarprb=Dmu.getpv();
   Evarprb=Emu.getpv();
+*/
 
   if(verbose==1) {
     cout << "Variable selection probability Dpv[0], Dpv[Dp-1]:\n"
-	 << Dvarprb[0] << ',' << Dvarprb[Dp-1] << endl;
+	 << Dvarprob[0] << ',' << Dvarprob[Dp-1] << endl;
     cout << "Variable selection probability Epv[0], Epv[Ep-1]:\n"
-	 << Evarprb[0] << ',' << Evarprb[Ep-1] << endl;
+	 << Evarprob[0] << ',' << Evarprob[Ep-1] << endl;
     printf("\nMCMC\n");
   }
 
@@ -253,18 +255,28 @@ RcppExport SEXP caftbart(
 	for(size_t j=0;j<m;j++) {
 	  Dstring << Dmu.gettree(j);
 	  Estring << Emu.gettree(j);
+Dvimpcnt(k, Rcpp::_) = Rcpp::as<Rcpp::IntegerVector>(Rcpp::wrap(Dmu.getnv()));
+Evimpcnt(k, Rcpp::_) = Rcpp::as<Rcpp::IntegerVector>(Rcpp::wrap(Emu.getnv()));
+	  if(dart) {
+Ddartprb(k, Rcpp::_) = Rcpp::as<Rcpp::NumericVector>(Rcpp::wrap(Dmu.getpv()));
+Edartprb(k, Rcpp::_) = Rcpp::as<Rcpp::NumericVector>(Rcpp::wrap(Emu.getpv()));
+	  }
+/*
 	  Dvarcnt=Dmu.getnv();
 	  Evarcnt=Emu.getnv();
-	  Dvarprb=Dmu.getpv();
-	  Evarprb=Emu.getpv();
+	  if(dart) {
+	    Dvarprb=Dmu.getpv();
+	    Evarprb=Emu.getpv();
+	  }
 	  for(size_t h=0;h<Dp;h++){
-	    Ddartcnt(k,h)=Dvarcnt[h];
-	    Ddartprb(k,h)=Dvarprb[h];
+	    Dvimpcnt(k,h)=Dvarcnt[h];
+	    if(dart) Dvimpprb(k,h)=Dvarprb[h];
 	  }
 	  for(size_t h=0;h<Ep;h++){
-	    Edartcnt(k,h)=Evarcnt[h];
-	    Edartprb(k,h)=Evarprb[h];
+	    Evimpcnt(k,h)=Evarcnt[h];
+	    if(dart) Evimpprb(k,h)=Evarprb[h];
 	  }
+*/
 	}
       }
     }
@@ -285,10 +297,12 @@ RcppExport SEXP caftbart(
   ret["Emu.train"]=Emutrain;
   ret["Dmu.test"]=Dmutest;
   ret["Emu.test"]=Emutest;
-  ret["Dcount"]=Ddartcnt;
-  ret["Ecount"]=Edartcnt;
-  ret["Dprob"]=Ddartprb;
-  ret["Eprob"]=Edartprb;
+  ret["Dvimpcnt"]=Dvimpcnt;
+  ret["Evimpcnt"]=Evimpcnt;
+  if(dart) {
+    ret["Ddartprb"]=Ddartprb;
+    ret["Edartprb"]=Edartprb;
+  }
   ret["Daccept"]=Daccept;
   ret["Eaccept"]=Eaccept;
 
