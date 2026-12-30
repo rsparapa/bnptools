@@ -20,8 +20,11 @@ Changes and New Features in 5.8 (2026-12-23):
 	* new: caftbart() for coupled AFT BART
 
 	* adding BLAS/LAPACK primitives
-	dgemm for matrix multiplication, dpotrf for Cholesky root
-	and dgetri for matrix inversion
+	ddot for the dot-product of two vectors,
+	dgemv for matrix-vector multiplication, 
+	dgemm for matrix-matrix multiplication, 
+	dpotrf for Cholesky roots and 
+	dgetri for matrix inversion
 
 	* adding new random number generators
 	rmnorm for multivariate normal, rwish for Wishart and
